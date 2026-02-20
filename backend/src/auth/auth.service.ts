@@ -16,7 +16,7 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     const asSeller = dto.asSeller === 'true' || dto.asSeller === '1';
-    const role = asSeller ? Role.SELLER : Role.USER;
+    const role = asSeller ? Role.USER : Role.USER; // All users are now USER, role-based access handled elsewhere
     const user = await this.usersService.create(
       { email: dto.email, phone: dto.phone, password: dto.password, displayName: dto.displayName },
       role,
@@ -42,6 +42,6 @@ export class AuthService {
   private issueToken(user: User) {
     const payload = { sub: user.id, email: user.email, phone: user.phone };
     const accessToken = this.jwtService.sign(payload);
-    return { accessToken, user: { id: user.id, email: user.email, phone: user.phone, role: user.role } };
+    return { access_token: accessToken, user: { id: user.id, email: user.email, phone: user.phone, role: user.role } };
   }
 }

@@ -7,7 +7,7 @@ import ListingDetails from './pages/ListingDetails';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import SellerDashboard from './pages/SellerDashboard';
-import AdminDashboard from './pages/AdminDashboard';
+import AdminRoutes from './components/AdminRoutes';
 import Profile from './pages/Profile';
 import SellerShop from './pages/SellerShop';
 import Feedback from './pages/Feedback';
@@ -68,20 +68,22 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            
+            {/* Admin Routes */}
+            <Route
+              path="admin/*"
+              element={
+                <ProtectedRoute requireAdmin={true}>
+                  <AdminRoutes />
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="sell"
               element={
                 <ProtectedRoute>
                   <Sell />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="admin/dashboard"
-              element={
-                <ProtectedRoute requireAdmin={true}>
-                  <AdminDashboard />
                 </ProtectedRoute>
               }
             />

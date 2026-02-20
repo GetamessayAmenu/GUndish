@@ -17,7 +17,7 @@ export class AdminService {
 
   async getPendingListings(limit = 50, offset = 0) {
     const [items, total] = await this.listingRepo.findAndCount({
-      where: { status: ListingStatus.PENDING },
+      where: { status: ListingStatus.PENDING_REVIEW },
       relations: ['seller', 'images'],
       order: { createdAt: 'ASC' },
       take: limit,
@@ -31,7 +31,7 @@ export class AdminService {
     status: ListingStatus.APPROVED | ListingStatus.REJECTED,
   ) {
     const listing = await this.listingsService.findOne(listingId);
-    if (listing.status !== ListingStatus.PENDING) {
+    if (listing.status !== ListingStatus.PENDING_REVIEW) {
       throw new BadRequestException('Only pending listings can be approved or rejected');
     }
     listing.status = status;

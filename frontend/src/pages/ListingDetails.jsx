@@ -11,33 +11,38 @@ import ImageLightbox from '../components/ImageLightbox';
 
 const ListingDetails = () => {
   const { id } = useParams();
-  const { data: listing, isLoading, error } = useListing(id);
   const [showOrder, setShowOrder] = useState(false);
   const [lightbox, setLightbox] = useState({ open: false, index: 0 });
 
-  // Related items (same category)
-  const relatedFilters = { category: listing?.category };
-  const { data: relatedData } = useListings(relatedFilters);
-  const relatedListings = (relatedData?.listings || []).filter((i) => String(i.id) !== String(listing.id)).slice(0, 6);
+  // Get listing data with error handling
+  const { data: listing, isLoading, error } = useListing(id);
+
+  // Related items (same category) - only query when listing is loaded
+  const relatedFilters = listing?.category ? { category: listing.category } : {};
+  const { data: relatedData } = useListings(relatedFilters, { enabled: !!listing?.category });
+  const relatedListings = listing?.category ? (relatedData?.listings || []).filter((i) => String(i.id) !== String(listing.id)).slice(0, 6) : [];
 
   if (isLoading) {
     return <Loading message="Loading listing details..." />;
   }
 
   if (error) {
-    return <Error message={error.response?.data?.message || 'Failed to load listing'} />;
+    console.error('ListingDetails error:', error);
+    return <Error message={error.response?.data?.message || error.message || 'Failed to load listing'} />;
   }
 
   if (!listing) {
     return <Error message="Listing not found" />;
   }
 
+  // Safely get listing properties
   const images = listing.images || [];
-  const mainImage = images[0]?.url || 'https://via.placeholder.com/600x600?text=No+Image';
+  const mainImage = images[0]?.url || 'https://picsum.photos/600/600?random=1';
   const seller = listing.seller || null;
   const postedAt = listing.postedAt ? new Date(listing.postedAt) : null;
 
-  return (
+  try {
+    return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* JSON-LD structured data for product */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
@@ -237,7 +242,14 @@ const ListingDetails = () => {
 
           {showOrder && (
             <div className="mt-6">
-              <OrderForm listing={listing} onSuccess={(order) => { setShowOrder(false); alert('Order placed (mock): ' + order.id); }} />
+              <OrderForm 
+                listing={listing} 
+                onSuccess={(order) => { 
+                  setShowOrder(false); 
+                  alert('Order placed (mock): ' + order.id); 
+                }} 
+                onClose={() => setShowOrder(false)}
+              />
             </div>
           )}
 
@@ -259,7 +271,11 @@ const ListingDetails = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  } catch (renderError) {
+    console.error('ListingDetails render error:', renderError);
+    return <Error message="Something went wrong while loading this listing. Please try again." />;
+  }
 };
 
 export default ListingDetails;

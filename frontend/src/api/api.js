@@ -110,8 +110,20 @@ export const listingsAPI = {
   
   // Create new listing (requires seller/admin role)
   create: async (data) => {
-    const response = await api.post('/listings', data);
-    return response.data;
+    // Handle FormData (for file uploads) vs JSON data
+    if (data instanceof FormData) {
+      // For FormData, send as multipart/form-data
+      const response = await api.post('/listings', data, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } else {
+      // For regular JSON data
+      const response = await api.post('/listings', data);
+      return response.data;
+    }
   },
   
   // Update listing (requires ownership or admin)

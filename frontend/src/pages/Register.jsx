@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRegister } from '../hooks/useAuth';
-import Loading from '../components/Loading';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -61,17 +60,27 @@ const Register = () => {
       registerData.displayName = formData.displayName;
     }
     if (formData.asSeller) {
-      registerData.asSeller = 'true';
+      registerData.asSeller = 'true'; // Send as string 'true' to match backend expectation
     }
 
     try {
-      await registerMutation.mutateAsync(registerData);
+      const result = await registerMutation.mutateAsync(registerData);
+      console.log('Registration successful:', result);
       // Redirect to home page after successful registration
       navigate('/');
     } catch (error) {
-      setErrorMessage(
-        error.response?.data?.message || 'Registration failed. Please try again.'
-      );
+      console.error('Registration error:', error);
+      let errorMessage = 'Registration failed. Please try again.';
+      
+      if (error.code === 'ECONNREFUSED' || error.message?.includes('Network Error')) {
+        errorMessage = 'Cannot connect to server. Please start the backend server:\n\n1. Open terminal in backend folder\n2. Run: npm run start:dev\n3. Wait for "Gundish API running" message\n4. Try registering again';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      setErrorMessage(errorMessage);
     }
   };
 

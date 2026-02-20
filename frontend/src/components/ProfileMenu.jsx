@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrentUser } from '../hooks/useUser';
 
 const ProfileMenu = ({ onLogout }) => {
-  const { user, isSeller } = useAuth();
+  const { user } = useAuth();
   const { data: currentUser } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const ref = useRef();

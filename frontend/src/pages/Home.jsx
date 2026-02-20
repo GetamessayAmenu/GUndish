@@ -2,7 +2,6 @@ import { useState } from 'react';
 import React from 'react';
 import { useListings } from '../hooks/useListings';
 import ListingCard from '../components/ListingCard';
-import FilterBar from '../components/FilterBar';
 import CategoriesList from '../components/CategoriesList';
 import Loading from '../components/Loading';
 import Error from '../components/Error';
@@ -61,21 +60,111 @@ const Home = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-        {/* Sidebar - Categories */}
+        {/* Sidebar - Categories & Filters */}
         <aside className="hidden md:block">
-          <div className="sticky top-8">
+          <div className="sticky top-8 space-y-6">
+            {/* Categories */}
             <CategoriesList
               selected={filters.category}
               onSelect={handleFilterChange}
             />
+            
+            {/* Filters - Always Visible like Jiji */}
+            <div className="bg-white rounded-xl shadow-lg p-4">
+              <h3 className="text-lg font-semibold mb-4 text-gray-900">Filters</h3>
+              
+              {/* Search */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                <input
+                  type="text"
+                  placeholder="Search listings..."
+                  value={filters.search || ''}
+                  onChange={(e) => handleFilterChange({ search: e.target.value })}
+                  className="input-field text-sm"
+                />
+              </div>
+
+              {/* Price Range */}
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Min Price</label>
+                  <div className="relative">
+                    <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                    <input
+                      type="number"
+                      placeholder="0"
+                      value={filters.minPrice || ''}
+                      onChange={(e) => handleFilterChange({ minPrice: e.target.value })}
+                      className="input-field text-sm pl-6"
+                      min="0"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Max Price</label>
+                  <div className="relative">
+                    <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                    <input
+                      type="number"
+                      placeholder="9999"
+                      value={filters.maxPrice || ''}
+                      onChange={(e) => handleFilterChange({ maxPrice: e.target.value })}
+                      className="input-field text-sm pl-6"
+                      min="0"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Location */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                <input
+                  type="text"
+                  placeholder="Enter location..."
+                  value={filters.location || ''}
+                  onChange={(e) => handleFilterChange({ location: e.target.value })}
+                  className="input-field text-sm"
+                />
+              </div>
+
+              {/* Condition */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Condition</label>
+                <select
+                  value={filters.condition || ''}
+                  onChange={(e) => handleFilterChange({ condition: e.target.value })}
+                  className="input-field text-sm"
+                >
+                  <option value="">All Conditions</option>
+                  <option value="New">New</option>
+                  <option value="Like New">Like New</option>
+                  <option value="Good">Good</option>
+                  <option value="Fair">Fair</option>
+                </select>
+              </div>
+
+              {/* Clear Filters */}
+              {(filters.search || filters.minPrice || filters.maxPrice || filters.location || filters.condition) && (
+                <button
+                  onClick={() => handleFilterChange({ search: '', minPrice: '', maxPrice: '', location: '', condition: '' })}
+                  className="w-full btn-secondary text-sm"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           </div>
         </aside>
 
         {/* Main content */}
         <section className="md:col-span-3">
+          {/* Category Header */}
           {filters.category && (
-            <div className="mb-8">
-              <FilterBar onFilterChange={handleFilterChange} filters={filters} />
+            <div className="mb-6 bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-6 py-3 rounded-xl">
+              <h2 className="text-xl font-semibold">{filters.category}</h2>
+              <p className="text-white/80 text-sm">{total} listings found</p>
             </div>
           )}
 

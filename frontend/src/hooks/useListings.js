@@ -12,10 +12,11 @@ export const listingKeys = {
 };
 
 // Get all listings with filters
-export const useListings = (filters = {}) => {
+export const useListings = (filters = {}, options = {}) => {
   return useQuery({
     queryKey: listingKeys.list(filters),
     queryFn: () => listingsAPI.getAll(filters),
+    ...options,
   });
 };
 

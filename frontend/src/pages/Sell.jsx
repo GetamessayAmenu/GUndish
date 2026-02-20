@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCreateListing } from '../hooks/useCreateListing';
 
 const Sell = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isSeller, isAuthenticated } = useAuth();
+  const createListingMutation = useCreateListing();
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
@@ -43,27 +45,94 @@ const Sell = () => {
     setFiles([]);
   };
 
-  const handleNext = (e) => {
+  const handleNext = async (e) => {
     e.preventDefault();
-    // For now just log and navigate to seller dashboard, can be wired to API
-    const listingData = {
-      title,
-      category,
-      location,
-      listingType,
-      price,
-      description,
-      brand,
-      size,
-      color,
-      condition,
-      rentPeriod: listingType === 'rent' ? rentPeriod : undefined,
-      deposit: listingType === 'rent' ? deposit : undefined,
-      files,
-      userId: user?.id
-    };
-    console.log('Post ad:', listingData);
-    navigate('/seller/dashboard');
+    
+    // Check if user is authenticated
+    if (!isAuthenticated) {
+      alert('Please log in to create listings.');
+      navigate('/login');
+      return;
+    }
+    
+    // Validation
+    if (!title.trim()) {
+      alert('Please enter a title');
+      return;
+    }
+    if (!category.trim()) {
+      alert('Please select a category');
+      return;
+    }
+    if (!price.trim() || parseFloat(price) <= 0) {
+      alert('Please enter a valid price');
+      return;
+    }
+    if (!description.trim()) {
+      alert('Please enter a description');
+      return;
+    }
+    if (title.length > 200) {
+      alert('Title must be 200 characters or less');
+      return;
+    }
+    if (description.length > 5000) {
+      alert('Description must be 5000 characters or less');
+      return;
+    }
+
+    try {
+      // Create FormData for file upload
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('category', category);
+      formData.append('location', location);
+      formData.append('listingType', listingType);
+      formData.append('price', price);
+      formData.append('description', description);
+      formData.append('brand', brand);
+      formData.append('size', size);
+      formData.append('color', color);
+      formData.append('condition', condition);
+      
+      if (listingType === 'rent') {
+        formData.append('rentPeriod', rentPeriod);
+        if (deposit) {
+          formData.append('deposit', deposit);
+        }
+      }
+
+      // Append files
+      files.forEach((file, index) => {
+        formData.append('files', file);
+      });
+
+      const result = await createListingMutation.mutateAsync(formData);
+      console.log('Listing created successfully:', result);
+      
+      // Show success message and redirect
+      alert('Listing created successfully! It will be reviewed and published.');
+      navigate('/seller/dashboard');
+      
+    } catch (error) {
+      console.error('Error creating listing:', error);
+      
+      let errorMessage = 'Failed to create listing. Please try again.';
+      
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.code === 'ECONNREFUSED' || error.message?.includes('Network Error')) {
+        errorMessage = 'Cannot connect to server. Please make sure the backend is running.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'You must be logged in as a seller to create listings.';
+      } else if (error.response?.status === 403) {
+        errorMessage = 'You must be a seller to create listings. Please register as a seller or contact support.';
+      } else if (error.response?.status === 400) {
+        errorMessage = 'Invalid data provided. Please check all required fields.';
+      }
+      
+      alert(errorMessage);
+    }
   };
 
   return (
@@ -76,6 +145,17 @@ const Sell = () => {
       </div>
 
       <form onSubmit={handleNext} className="space-y-6 bg-white p-8 rounded-2xl shadow-lg">
+        {/* Show loading state */}
+        {createListingMutation.isPending && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white p-6 rounded-lg shadow-lg">
+              <div className="flex items-center space-x-3">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                <span className="text-blue-600">Creating listing...</span>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Listing Type Selector */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-3">Listing Type*</label>
@@ -227,6 +307,29 @@ const Sell = () => {
             <option value="Poor">Poor</option>
           </select>
         </div>
+
+        {/* Register as Seller - only show if not already a seller */}
+        {!isSeller && (
+          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                checked={listingType === 'sale'}
+                onChange={(e) => {
+                  const newListingType = e.target.checked ? 'sale' : '';
+                  setListingType(newListingType);
+                }}
+                className="h-4 w-4 text-blue-600 mr-3"
+              />
+              <label htmlFor="asSeller" className="text-sm font-medium text-gray-700">
+                Register as Seller (can create listings)
+              </label>
+            </div>
+            <p className="text-sm text-gray-600 mt-2">
+              Check this box to create listings. Otherwise you can only browse and contact sellers.
+            </p>
+          </div>
+        )}
 
         <div>
           <label className="block text-sm font-medium text-gray-700">Select Location*</label>

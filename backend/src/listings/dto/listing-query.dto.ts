@@ -29,6 +29,10 @@ export class ListingQueryDto {
   condition?: string;
 
   @IsOptional()
+  @IsString()
+  location?: string;
+
+  @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)

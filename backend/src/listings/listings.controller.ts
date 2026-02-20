@@ -7,11 +7,18 @@ import {
   Param,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFiles,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ListingsService } from './listings.service';
-import { CreateListingDto } from './dto/create-listing.dto';
-import { UpdateListingDto } from './dto/update-listing.dto';
 import { ListingQueryDto } from './dto/listing-query.dto';
+import { CreateListingDto } from './dto/create-listing.dto';
+import { CreateListingFormDataDto } from './dto/create-listing-form-data.dto';
+import { UpdateListingDto } from './dto/update-listing.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { BannedUserGuard } from '../common/guards/banned-user.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -47,9 +54,28 @@ export class ListingsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, BannedUserGuard, RolesGuard)
-  @Roles(Role.SELLER, Role.ADMIN)
-  create(@Body() dto: CreateListingDto, @CurrentUser() user: User) {
-    return this.listingsService.create(dto, user);
+  @UseInterceptors(FilesInterceptor('files', 10))
+  create(@Body() dto: any, @UploadedFiles() files: any[], @CurrentUser() user: User) {
+    // Convert FormData to DTO format
+    const createListingDto: CreateListingDto = {
+      title: dto.title,
+      description: dto.description,
+      price: parseFloat(dto.price),
+      location: dto.location,
+      listingType: dto.listingType,
+      rentPeriod: dto.rentPeriod ? dto.rentPeriod : undefined,
+      deposit: dto.deposit ? parseFloat(dto.deposit) : undefined,
+      brand: dto.brand,
+      size: dto.size,
+      color: dto.color,
+      condition: dto.condition,
+      images: files?.map((file, index) => ({
+        url: `http://localhost:3000/uploads/${file.filename}`,
+        sortOrder: index,
+      })) || [],
+    };
+
+    return this.listingsService.create(createListingDto, user);
   }
 
   @Patch(':id')

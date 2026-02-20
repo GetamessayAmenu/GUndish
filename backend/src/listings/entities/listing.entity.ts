@@ -52,7 +52,7 @@ export class Listing {
   @Column('decimal', { precision: 12, scale: 2, nullable: true })
   deposit?: string;
 
-  @Column({ type: 'varchar', default: ListingStatus.PENDING })
+  @Column({ type: 'varchar', default: ListingStatus.APPROVED })
   status: ListingStatus;
 
   @Column({ type: 'int', default: 0 })

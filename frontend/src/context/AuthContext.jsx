@@ -55,8 +55,9 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     isAuthenticated: !!user && isAuthenticated(),
-    isSeller: user?.role === 'SELLER' || user?.role === 'ADMIN',
-    isAdmin: user?.role === 'ADMIN',
+    isSeller: user?.role === 'user', // All authenticated users can create listings now
+    isAdmin: user?.role === 'admin',
+    isModerator: user?.role === 'moderator',
     loading,
   };
 
